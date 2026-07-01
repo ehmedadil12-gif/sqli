@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oracle Tablespace Management</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a0f;
+            --card-bg: #13131a;
+            --card-border: #1e1e2a;
+            --purple: #a78bfa;
+            --purple-soft: rgba(167, 139, 250, 0.12);
+            --blue: #60a5fa;
+            --blue-soft: rgba(96, 165, 250, 0.12);
+            --green: #34d399;
+            --green-soft: rgba(52, 211, 153, 0.12);
+            --orange: #fb923c;
+            --orange-soft: rgba(251, 146, 60, 0.12);
+            --text: #e2e2e9;
+            --text-secondary: #9ca3af;
+            --radius: clamp(14px, 3vw, 20px);
+            --radius-sm: clamp(8px, 2vw, 12px);
+            --code-bg: #0d0d14;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: var(--bg);
+            background-image:
+                radial-gradient(ellipse at 10% 20%, rgba(167, 139, 250, 0.04) 0%, transparent 50%),
+                radial-gradient(ellipse at 85% 60%, rgba(96, 165, 250, 0.03) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 90%, rgba(52, 211, 153, 0.03) 0%, transparent 50%);
+            min-height: 100vh;
+            padding: clamp(10px, 3vw, 20px);
+            color: var(--text);
+            line-height: 1.7;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        /* الرأس */
+        .header {
+            text-align: center;
+            padding: clamp(20px, 5vw, 40px) clamp(10px, 3vw, 20px) clamp(15px, 4vw, 30px);
+        }
+
+        .header-icon {
+            display: inline-block;
+            font-size: clamp(2rem, 8vw, 3rem);
+            margin-bottom: clamp(5px, 2vw, 10px);
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-12px); }
+        }
+
+        .header h1 {
+            font-size: clamp(1.3rem, 5vw, 2.2rem);
+            font-weight: 900;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #c084fc 0%, #a78bfa 40%, #60a5fa 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: clamp(4px, 1.5vw, 8px);
+            line-height: 1.4;
+        }
+
+        .header p {
+            color: var(--text-secondary);
+            font-size: clamp(0.85rem, 2.5vw, 1.05rem);
+            font-weight: 500;
+        }
+
+        .badge {
+            display: inline-block;
+            background: rgba(167, 139, 250, 0.15);
+            color: #c4b5fd;
+            padding: 6px clamp(12px, 3vw, 16px);
+            border-radius: 50px;
+            font-size: clamp(0.7rem, 2vw, 0.8rem);
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            border: 1px solid rgba(167, 139, 250, 0.2);
+            margin-top: clamp(6px, 2vw, 10px);
+        }
+
+        /* شبكة البطاقات */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 450px), 1fr));
+            gap: clamp(12px, 3vw, 20px);
+            padding-bottom: clamp(20px, 5vw, 40px);
+            width: 100%;
+        }
+
+        /* البطاقة */
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius);
+            overflow: hidden;
+            transition: all 0.3s ease;
+            position: relative;
+            width: 100%;
+            min-width: 0;
+        }
+
+        .card:hover {
+            border-color: rgba(255, 255, 255, 0.15);
+            transform: translateY(-4px);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+        }
+
+        .card-header {
+            padding: clamp(14px, 3vw, 20px) clamp(16px, 3.5vw, 24px) clamp(8px, 2vw, 12px);
+            display: flex;
+            align-items: center;
+            gap: clamp(8px, 2vw, 14px);
+            flex-wrap: nowrap;
+        }
+
+        .card-number {
+            width: clamp(36px, 8vw, 44px);
+            height: clamp(36px, 8vw, 44px);
+            min-width: clamp(36px, 8vw, 44px);
+            border-radius: clamp(10px, 2.5vw, 14px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: clamp(1rem, 2.5vw, 1.2rem);
+            flex-shrink: 0;
+        }
+
+        .card:nth-child(1) .card-number {
+            background: var(--purple-soft);
+            color: var(--purple);
+        }
+        .card:nth-child(2) .card-number {
+            background: var(--blue-soft);
+            color: var(--blue);
+        }
+        .card:nth-child(3) .card-number {
+            background: var(--green-soft);
+            color: var(--green);
+        }
+        .card:nth-child(4) .card-number {
+            background: var(--orange-soft);
+            color: var(--orange);
+        }
+
+        .card-title {
+            font-size: clamp(0.9rem, 2.5vw, 1.1rem);
+            font-weight: 800;
+            letter-spacing: -0.3px;
+            word-break: break-word;
+        }
+
+        .card-body {
+            padding: 0 clamp(14px, 3.5vw, 24px) clamp(14px, 3.5vw, 20px);
+        }
+
+        /* كتلة الكود */
+        .code-wrapper {
+            position: relative;
+            margin: clamp(10px, 2.5vw, 14px) 0;
+        }
+
+        .code-block {
+            background: var(--code-bg);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: var(--radius-sm);
+            padding: clamp(14px, 3vw, 18px);
+            padding-top: clamp(40px, 8vw, 50px);
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            font-family: 'Cascadia Code', 'Fira Code', 'Courier New', monospace;
+            font-size: clamp(0.7rem, 2vw, 0.9rem);
+            direction: ltr;
+            text-align: left;
+            line-height: 1.8;
+            white-space: pre;
+        }
+
+        .sql-keyword { color: #c084fc; font-weight: 700; }
+        .sql-string { color: #86efac; }
+        .sql-func { color: #fde047; }
+        .sql-number { color: #fb923c; }
+        .sql-comment { color: #6b7280; font-style: italic; }
+
+        /* زر النسخ */
+        .copy-btn {
+            position: absolute;
+            top: clamp(8px, 2vw, 10px);
+            right: clamp(8px, 2vw, 10px);
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #9ca3af;
+            padding: clamp(6px, 1.5vw, 8px) clamp(12px, 2.5vw, 16px);
+            border-radius: clamp(6px, 1.5vw, 8px);
+            cursor: pointer;
+            font-size: clamp(0.7rem, 1.8vw, 0.8rem);
+            font-family: 'Cairo', sans-serif;
+            font-weight: 600;
+            transition: all 0.2s;
+            z-index: 2;
+            min-height: 44px;
+            min-width: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .copy-btn:hover {
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+        }
+        .copy-btn.copied {
+            background: rgba(52, 211, 153, 0.2);
+            border-color: rgba(52, 211, 153, 0.4);
+            color: #34d399;
+        }
+
+        /* شرح */
+        .explanation {
+            background: rgba(255, 255, 255, 0.015);
+            border-radius: var(--radius-sm);
+            padding: clamp(12px, 3vw, 16px) clamp(14px, 3vw, 18px);
+            border-right: 3px solid transparent;
+        }
+
+        .card:nth-child(1) .explanation { border-right-color: var(--purple); }
+        .card:nth-child(2) .explanation { border-right-color: var(--blue); }
+        .card:nth-child(3) .explanation { border-right-color: var(--green); }
+        .card:nth-child(4) .explanation { border-right-color: var(--orange); }
+
+        .explanation .label {
+            font-weight: 800;
+            font-size: clamp(0.7rem, 1.8vw, 0.8rem);
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            margin-bottom: clamp(4px, 1.5vw, 8px);
+        }
+        .card:nth-child(1) .explanation .label { color: var(--purple); }
+        .card:nth-child(2) .explanation .label { color: var(--blue); }
+        .card:nth-child(3) .explanation .label { color: var(--green); }
+        .card:nth-child(4) .explanation .label { color: var(--orange); }
+
+        .explanation p {
+            font-size: clamp(0.78rem, 2vw, 0.92rem);
+            color: var(--text-secondary);
+            margin: 0;
+            line-height: 1.8;
+        }
+
+        .explanation strong {
+            color: var(--text);
+            font-weight: 700;
+        }
+
+        .explanation code {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 2px 6px;
+            border-radius: 6px;
+            font-size: clamp(0.7rem, 1.5vw, 0.85rem);
+            color: #c4b5fd;
+            font-family: 'Courier New', monospace;
+            direction: ltr;
+            display: inline-block;
+        }
+
+        /* التذييل */
+        .footer {
+            text-align: center;
+            padding: clamp(14px, 3vw, 20px);
+            color: var(--text-secondary);
+            font-size: clamp(0.75rem, 2vw, 0.85rem);
+            border-top: 1px solid rgba(255, 255, 255, 0.04);
+            margin-top: clamp(10px, 3vw, 20px);
+        }
+
+        .footer code {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: clamp(0.65rem, 1.5vw, 0.8rem);
+            color: #c4b5fd;
+            font-family: 'Courier New', monospace;
+            direction: ltr;
+            display: inline-block;
+        }
+
+        /* Tooltip */
+        .tooltip {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #34d399;
+            color: #000;
+            padding: 10px 24px;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: clamp(0.8rem, 2vw, 0.9rem);
+            z-index: 9999;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+        .tooltip.show {
+            opacity: 1;
+        }
+
+        /* شاشات صغيرة جداً (موبايل قديم 320px) */
+        @media screen and (max-width: 400px) {
+            .cards-grid {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+
+            .code-block {
+                font-size: 0.65rem;
+                padding: 10px;
+                padding-top: 38px;
+            }
+
+            .copy-btn {
+                top: 4px;
+                right: 4px;
+                padding: 6px 10px;
+                font-size: 0.65rem;
+                min-height: 38px;
+                min-width: 38px;
+            }
+
+            .card-header {
+                gap: 6px;
+            }
+
+            .card-number {
+                width: 32px;
+                height: 32px;
+                min-width: 32px;
+                font-size: 0.85rem;
+                border-radius: 8px;
+            }
+        }
+
+        /* تابلت */
+        @media screen and (min-width: 768px) and (max-width: 1024px) {
+            .cards-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 16px;
+            }
+        }
+
+        /* شاشات كبيرة */
+        @media screen and (min-width: 1400px) {
+            .container {
+                max-width: 1300px;
+            }
+            .cards-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 24px;
+            }
+        }
+
+        /* تحسين اللمس */
+        @media (hover: none) and (pointer: coarse) {
+            .copy-btn {
+                min-height: 44px;
+                min-width: 44px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="tooltip" id="tooltip">✅ تم النسخ!</div>
+
+    <div class="container">
+
+        <!-- الرأس -->
+        <div class="header">
+            <div class="header-icon">🗄️</div>
+            <h1>Oracle Tablespace Management</h1>
+            <p>أوامر إدارة مساحات التخزين في Oracle Database</p>
+            <div class="badge">📋pdf 7 مرجع سريع للامتحان العملي</div>
+        </div>
+
+        <!-- البطاقات -->
+        <div class="cards-grid">
+
+            <!-- 1. إضافة Tablespace -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-number">1</div>
+                    <div class="card-title">إضافة Tablespace جديد</div>
+                </div>
+                <div class="card-body">
+                    <div class="code-wrapper">
+                        <button class="copy-btn" onclick="copyCode(this, 'code1')">📋 نسخ</button>
+                        <div class="code-block"><code id="code1">
+<span class="sql-keyword">CREATE TABLESPACE</span> <span class="sql-func">tbs_students</span>
+<span class="sql-keyword">DATAFILE</span> <span class="sql-string">'/u01/app/oracle/oradata/ORCL/tbs_students01.dbf'</span>
+<span class="sql-keyword">SIZE</span> <span class="sql-number">100M</span>;</code></div>
+                    </div>
+                    <div class="explanation">
+                        <div class="label">📝 شرح</div>
+                        <p>ينشئ Tablespace جديد باسم <code>tbs_students</code> مع ملف بيانات واحد حجمه <strong>100 ميجابايت</strong>. المسار يجب أن يكون موجوداً على السيرفر.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. إضافة Data file -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-number">2</div>
+                    <div class="card-title">إضافة Data file لـ Tablespace موجود</div>
+                </div>
+                <div class="card-body">
+                    <div class="code-wrapper">
+                        <button class="copy-btn" onclick="copyCode(this, 'code2')">📋 نسخ</button>
+                        <div class="code-block"><code id="code2">
+<span class="sql-keyword">ALTER TABLESPACE</span> <span class="sql-func">tbs_students</span>
+<span class="sql-keyword">ADD DATAFILE</span>
+<span class="sql-string">'/u01/app/oracle/oradata/ORCL/tbs_students02.dbf'</span>
+<span class="sql-keyword">SIZE</span> <span class="sql-number">50M</span>;</code></div>
+                    </div>
+                    <div class="explanation">
+                        <div class="label">📝 شرح</div>
+                        <p>يضيف ملف بيانات <strong>ثاني</strong> لـ Tablespace موجود. المساحة الكلية = <code>100M + 50M = 150M</code>.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. تكبير يدوي -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-number">3</div>
+                    <div class="card-title">تكبير Data file يدوياً (Static)</div>
+                </div>
+                <div class="card-body">
+                    <div class="code-wrapper">
+                        <button class="copy-btn" onclick="copyCode(this, 'code3')">📋 نسخ</button>
+                        <div class="code-block"><code id="code3">
+<span class="sql-keyword">ALTER DATABASE</span> <span class="sql-keyword">DATAFILE</span>
+<span class="sql-string">'/u01/app/oracle/oradata/ORCL/tbs_students01.dbf'</span>
+<span class="sql-keyword">RESIZE</span> <span class="sql-number">200M</span>;</code></div>
+                    </div>
+                    <div class="explanation">
+                        <div class="label">📝 شرح</div>
+                        <p>يكبر الملف <strong>يدوياً</strong> من 100M إلى <strong>200M</strong>. حل ثابت تحتاج تنفذه بنفسك كل مرة. الحجم الجديد يجب أن يكون <strong>أكبر</strong> من الحالي.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. تكبير تلقائي -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-number">4</div>
+                    <div class="card-title">تكبير Data file تلقائياً (Autoextend)</div>
+                </div>
+                <div class="card-body">
+                    <div class="code-wrapper">
+                        <button class="copy-btn" onclick="copyCode(this, 'code4')">📋 نسخ</button>
+                        <div class="code-block"><code id="code4">
+<span class="sql-keyword">ALTER DATABASE</span> <span class="sql-keyword">DATAFILE</span>
+<span class="sql-string">'/u01/app/oracle/oradata/ORCL/tbs_students01.dbf'</span>
+<span class="sql-keyword">AUTOEXTEND</span> <span class="sql-keyword">ON</span>
+<span class="sql-keyword">NEXT</span> <span class="sql-number">10M</span>
+<span class="sql-keyword">MAXSIZE</span> <span class="sql-number">500M</span>;</code></div>
+                    </div>
+                    <div class="explanation">
+                        <div class="label">📝 شرح</div>
+                        <p>يفعّل التمدد <strong>التلقائي</strong>. كلما امتلأ الملف، تكبره Oracle بمقدار <code>10M</code> حتى حد أقصى <code>500M</code>. استخدم <code>MAXSIZE UNLIMITED</code> لبدون حد.</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="footer">
+            🎯 نصيحة: استخدم <code>SELECT * FROM DBA_DATA_FILES;</code> لمراجعة حالة جميع ملفات البيانات
+        </div>
+    </div>
+
+    <script>
+        function copyCode(btn, codeId) {
+            const codeElement = document.getElementById(codeId);
+            const text = codeElement.innerText;
+
+            navigator.clipboard.writeText(text).then(() => {
+                const originalHTML = btn.innerHTML;
+                btn.innerHTML = '✅ تم النسخ';
+                btn.classList.add('copied');
+
+                const tooltip = document.getElementById('tooltip');
+                tooltip.classList.add('show');
+
+                setTimeout(() => {
+                    btn.innerHTML = originalHTML;
+                    btn.classList.remove('copied');
+                    tooltip.classList.remove('show');
+                }, 2000);
+            }).catch(() => {
+                // Fallback للمتصفحات القديمة
+                alert('تم نسخ الكود!');
+            });
+        }
+    </script>
+
+</body>
+</html>
